@@ -160,6 +160,66 @@ else:
         f"t = {t_stat:.2f}, p = {p_valor:.4f}, nivel de significancia 0.05."
     )
 
-# Hallazgos (pendiente: se redacta con los resultados reales)
+# Hallazgos
 st.header("Hallazgos")
-st.write("Sección pendiente de redacción.")
+st.caption("Esta sección resume todos los datos, sin importar los filtros elegidos.")
+
+st.subheader("¿Qué analicé?")
+st.write(
+    "Revisé las mediciones anuales de PM10 en estaciones de monitoreo del aire de "
+    "Colombia, entre 2011 y 2025. El PM10 son partículas muy pequeñas de polvo y humo "
+    "que se respiran. Analicé más de 4.000 registros, cada uno es el promedio de un "
+    "año en una estación, y comparé dos tipos de estación: fijas e indicativas."
+)
+
+st.subheader("¿Qué encontré?")
+st.markdown(
+    "- **El aire ha mejorado con los años.** El promedio pasó de más de 40 a menos de "
+    "30 unidades en los últimos años.\n"
+    "- **Las estaciones fijas registran más contaminación** que las indicativas.\n"
+    "- **Donde el promedio es alto, también suelen ser peores los días más "
+    "contaminados.** Es una relación clara, pero no perfecta: algunas estaciones con "
+    "promedio moderado igual tienen días muy malos.\n"
+    "- **La gran mayoría de los registros (82 %) está en un nivel moderado**, por "
+    "encima de lo que recomienda la OMS, aunque dentro del límite anual de Colombia."
+)
+
+col_h1, col_h2 = st.columns(2)
+
+with col_h1:
+    fig, ax = plt.subplots(figsize=(6, 4))
+    tend_total = df.groupby("Año")["Promedio"].mean()
+    ax.plot(tend_total.index, tend_total.values, marker="o")
+    ax.set_title("El aire ha mejorado con los años")
+    ax.set_xlabel("Año")
+    ax.set_ylabel("Nivel promedio de PM10 (µg/m³)")
+    ax.grid(True, alpha=0.3)
+    st.pyplot(fig)
+
+with col_h2:
+    fig, ax = plt.subplots(figsize=(6, 4))
+    por_tipo = df.groupby("Tipo de Estación")["Promedio"].mean()
+    sns.barplot(x=por_tipo.index, y=por_tipo.values, ax=ax)
+    ax.set_title("Las estaciones fijas registran más PM10")
+    ax.set_xlabel("Tipo de estación")
+    ax.set_ylabel("Nivel promedio de PM10 (µg/m³)")
+    st.pyplot(fig)
+
+st.subheader("¿Qué significa?")
+st.write(
+    "La contaminación por partículas baja con el tiempo, pero la mayoría de las "
+    "estaciones sigue por encima de lo que la OMS considera ideal para la salud. Que "
+    "las estaciones fijas midan más no prueba que ese tipo de estación cause más "
+    "contaminación: puede deberse a dónde están ubicadas. Del mismo modo, un promedio "
+    "alto y días muy malos suelen aparecer juntos, pero uno no causa al otro."
+)
+
+st.subheader("¿Qué se recomendaría?")
+st.markdown(
+    "- Dar prioridad al seguimiento de las estaciones con promedio alto, porque ahí es "
+    "más probable encontrar los peores días.\n"
+    "- No mirar solo el promedio: conviene revisar también los días más "
+    "contaminados, que son los que más afectan la salud.\n"
+    "- Mantener las medidas que han reducido la contaminación y apuntar a bajar del "
+    "nivel moderado hacia el nivel bajo."
+)
