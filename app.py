@@ -54,70 +54,88 @@ with st.sidebar:
 df_anio = df[df["Año"].between(rango_anio[0], rango_anio[1])]
 df_f = df_anio[df_anio["Tipo de Estación"].isin(tipos_sel)]
 
-if df_f.empty:
-    st.warning("No hay registros con los filtros seleccionados. Ajusta los filtros.")
-    st.stop()
+MSG_VACIO = "No hay registros con los filtros seleccionados. Ajusta los filtros."
 
 # Exploración de datos
 st.header("Exploración de datos")
 
-c1, c2, c3 = st.columns(3)
-c1.metric("Registros", f"{len(df_f):,}")
-c2.metric("Promedio de PM10 (µg/m³)", f"{df_f['Promedio'].mean():.1f}")
-desv = df_f["Promedio"].std()
-c3.metric(
-    "Variación entre registros (desv. estándar, µg/m³)",
-    "—" if pd.isna(desv) else f"{desv:.1f}",
-)
+if df_f.empty:
+    st.warning(MSG_VACIO)
+else:
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Registros", f"{len(df_f):,}")
+    c2.metric(
+        "Promedio de PM10 (µg/m³)",
+        f"{df_f['Promedio'].mean():.1f}",
+        help="Nivel típico de partículas en el aire, según los filtros elegidos.",
+    )
+    desv = df_f["Promedio"].std()
+    c3.metric(
+        "Variación entre registros (desv. estándar, µg/m³)",
+        "—" if pd.isna(desv) else f"{desv:.1f}",
+        help="Indica qué tan distintos son los registros entre sí: si el número "
+        "es alto, hay estaciones con niveles muy diferentes al promedio.",
+    )
 
-columnas_tabla = [
-    "Año", "Nombre del Departamento", "Estación", "Tipo de Estación",
-    "Promedio", "Percentil 98", "No. de datos", "Nivel_PM10",
-]
-columnas_tabla = [c for c in columnas_tabla if c in df_f.columns]
-st.dataframe(df_f[columnas_tabla], width="stretch", height=300)
+    columnas_tabla = [
+        "Año", "Nombre del Departamento", "Estación", "Tipo de Estación",
+        "Promedio", "Percentil 98", "No. de datos", "Nivel_PM10",
+    ]
+    columnas_tabla = [c for c in columnas_tabla if c in df_f.columns]
+    st.dataframe(df_f[columnas_tabla], width="stretch", height=300)
 
 # Visualizaciones
 st.header("Visualizaciones")
 
-col_a, col_b = st.columns(2)
+if df_f.empty:
+    st.warning(MSG_VACIO)
+else:
+    col_a, col_b = st.columns(2)
 
-with col_a:
-    fig, ax = plt.subplots(figsize=(6, 4))
-    orden = ["Bajo (<15)", "Moderado (15-50)", "Alto (>50)"]
-    sns.countplot(data=df_f, x="Nivel_PM10", order=orden, ax=ax)
-    ax.set_title("¿Cuántos registros hay en cada nivel de contaminación?")
-    ax.set_xlabel("Nivel de PM10 (µg/m³)")
-    ax.set_ylabel("Número de registros")
-    st.pyplot(fig)
+    with col_a:
+        fig, ax = plt.subplots(figsize=(6, 4))
+        orden = ["Bajo (<15)", "Moderado (15-50)", "Alto (>50)"]
+        sns.countplot(data=df_f, x="Nivel_PM10", order=orden, ax=ax)
+        ax.set_title("¿Cuántos registros hay en cada nivel de contaminación?")
+        ax.set_xlabel("Nivel de PM10 (µg/m³)")
+        ax.set_ylabel("Número de registros")
+        st.pyplot(fig)
+        plt.close(fig)
 
-with col_b:
-    fig, ax = plt.subplots(figsize=(6, 4))
-    sns.scatterplot(data=df_f, x="Promedio", y="Percentil 98", alpha=0.5, ax=ax)
-    ax.set_title("Nivel habitual vs. picos de contaminación")
-    ax.set_xlabel("Promedio de PM10 (µg/m³)")
-    ax.set_ylabel("Picos de PM10 (percentil 98, µg/m³)")
-    st.pyplot(fig)
+    with col_b:
+        fig, ax = plt.subplots(figsize=(6, 4))
+        sns.scatterplot(data=df_f, x="Promedio", y="Percentil 98", alpha=0.5, ax=ax)
+        ax.set_title("Nivel habitual vs. picos de contaminación")
+        ax.set_xlabel("Promedio de PM10 (µg/m³)")
+        ax.set_ylabel("Picos de PM10 (percentil 98, µg/m³)")
+        st.pyplot(fig)
+        plt.close(fig)
+        st.caption(
+            "El percentil 98 muestra los días más contaminados del año: es el nivel "
+            "que solo se supera en 2 de cada 100 días."
+        )
 
-col_c, col_d = st.columns(2)
+    col_c, col_d = st.columns(2)
 
-with col_c:
-    fig, ax = plt.subplots(figsize=(6, 4))
-    tendencia = df_f.groupby("Año")["Promedio"].mean()
-    ax.plot(tendencia.index, tendencia.values, marker="o")
-    ax.set_title("¿Cómo ha cambiado la contaminación por año?")
-    ax.set_xlabel("Año")
-    ax.set_ylabel("Promedio de PM10 (µg/m³)")
-    ax.grid(True, alpha=0.3)
-    st.pyplot(fig)
+    with col_c:
+        fig, ax = plt.subplots(figsize=(6, 4))
+        tendencia = df_f.groupby("Año")["Promedio"].mean()
+        ax.plot(tendencia.index, tendencia.values, marker="o")
+        ax.set_title("¿Cómo ha cambiado la contaminación por año?")
+        ax.set_xlabel("Año")
+        ax.set_ylabel("Promedio de PM10 (µg/m³)")
+        ax.grid(True, alpha=0.3)
+        st.pyplot(fig)
+        plt.close(fig)
 
-with col_d:
-    fig, ax = plt.subplots(figsize=(6, 4))
-    sns.boxplot(data=df_f, x="Tipo de Estación", y="Promedio", ax=ax)
-    ax.set_title("PM10 según el tipo de estación")
-    ax.set_xlabel("Tipo de estación")
-    ax.set_ylabel("Promedio de PM10 (µg/m³)")
-    st.pyplot(fig)
+    with col_d:
+        fig, ax = plt.subplots(figsize=(6, 4))
+        sns.boxplot(data=df_f, x="Tipo de Estación", y="Promedio", ax=ax)
+        ax.set_title("PM10 según el tipo de estación")
+        ax.set_xlabel("Tipo de estación")
+        ax.set_ylabel("Promedio de PM10 (µg/m³)")
+        st.pyplot(fig)
+        plt.close(fig)
 
 # Validación estadística (prueba t)
 st.header("Validación estadística")
@@ -195,6 +213,7 @@ with col_h1:
     ax.set_ylabel("Nivel promedio de PM10 (µg/m³)")
     ax.grid(True, alpha=0.3)
     st.pyplot(fig)
+    plt.close(fig)
 
 with col_h2:
     fig, ax = plt.subplots(figsize=(6, 4))
@@ -204,6 +223,7 @@ with col_h2:
     ax.set_xlabel("Tipo de estación")
     ax.set_ylabel("Nivel promedio de PM10 (µg/m³)")
     st.pyplot(fig)
+    plt.close(fig)
 
 st.subheader("¿Qué significa?")
 st.write(
